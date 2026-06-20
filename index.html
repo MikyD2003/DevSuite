@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Developer Utility Suite</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=JetBrains+Mono:wght@400;500;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#070810;--bg2:#0d1020;
+  --panel:rgba(255,255,255,0.055);--panel-h:rgba(255,255,255,0.09);
+  --border:rgba(255,255,255,0.10);--border-b:rgba(255,255,255,0.18);
+  --cyan:#00d4ff;--cyan-d:rgba(0,212,255,0.15);
+  --purple:#7c3aed;--purple-d:rgba(124,58,237,0.20);
+  --magenta:#ff2e9a;--magenta-d:rgba(255,46,154,0.15);
+  --text:#e2e8f0;--text-d:#94a3b8;--text-m:#64748b;
+  --green:#10b981;--red:#ef4444;--orange:#f59e0b;
+  --mono:'JetBrains Mono','Fira Code',Consolas,monospace;
+  --disp:'Orbitron',sans-serif;
+  --glow-cyan:0 0 18px rgba(0,212,255,0.35),0 0 38px rgba(0,212,255,0.12);
+  --glow-purple:0 0 18px rgba(124,58,237,0.35),0 0 38px rgba(124,58,237,0.12);
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',sans-serif;min-height:100vh;position:relative;overflow-x:hidden}
+
+/* AMBIENT LIQUID BACKGROUND */
+body::before{content:'';position:fixed;inset:-10%;z-index:-2;pointer-events:none;
+  background:
+    radial-gradient(38% 32% at 14% 18%,rgba(0,212,255,0.14),transparent 70%),
+    radial-gradient(40% 36% at 88% 78%,rgba(124,58,237,0.14),transparent 70%),
+    radial-gradient(30% 28% at 60% 8%,rgba(255,46,154,0.07),transparent 70%);
+  filter:blur(10px);
+  animation:liquidDrift 24s ease-in-out infinite alternate;
+}
+body::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background-image:linear-gradient(rgba(0,212,255,0.05) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,0.05) 1px,transparent 1px);
+  background-size:46px 46px;
+  -webkit-mask-image:radial-gradient(ellipse 70% 55% at 50% 0%,#000,transparent 75%);
+  mask-image:radial-gradient(ellipse 70% 55% at 50% 0%,#000,transparent 75%);
+}
+@keyframes liquidDrift{0%{transform:translate(0,0) scale(1)}100%{transform:translate(-3%,2.5%) scale(1.06)}}
+
+/* SCROLLBARS */
+::-webkit-scrollbar{width:7px;height:7px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(0,212,255,0.25);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:rgba(0,212,255,0.45)}
+
+
+/* HEADER */
+.hdr{background:rgba(7,8,16,0.75);border-bottom:1px solid rgba(0,212,255,0.15);padding:0 24px;display:flex;align-items:center;gap:20px;height:62px;position:sticky;top:0;z-index:100;backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);box-shadow:0 1px 30px rgba(0,212,255,0.05)}
+.hdr-brand h1{font-family:var(--disp);font-size:16px;font-weight:700;letter-spacing:.04em;background:linear-gradient(90deg,var(--cyan),#a78bfa,var(--magenta),var(--cyan));background-size:300% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:signFlicker 7s ease-in-out infinite}
+.hdr-brand p{font-size:11px;color:var(--text-m);margin-top:2px;letter-spacing:.02em}
+@keyframes signFlicker{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.badge{display:flex;align-items:center;gap:6px;padding:6px 14px;border:1px solid rgba(124,58,237,0.5);border-radius:20px;color:#c4b5fd;font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;background:var(--purple-d);white-space:nowrap;box-shadow:inset 0 0 12px rgba(124,58,237,0.15),0 0 16px rgba(124,58,237,0.2)}
+.badge svg{width:13px;height:13px;fill:currentColor;filter:drop-shadow(0 0 4px rgba(124,58,237,0.8))}
+.nav{display:flex;gap:2px;margin-left:auto;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.nav::-webkit-scrollbar{display:none}
+.ntab{padding:7px 15px;border-radius:20px;font-size:13px;font-weight:500;color:var(--text-d);cursor:pointer;border:1px solid transparent;transition:all .18s;background:none;font-family:inherit;flex-shrink:0}
+.ntab:hover{color:var(--text);background:rgba(255,255,255,0.07);border-color:rgba(255,255,255,0.14)}
+.ntab.active{color:var(--cyan);background:rgba(0,212,255,0.10);border-color:rgba(0,212,255,0.4);box-shadow:inset 0 0 12px rgba(0,212,255,0.15),0 0 16px rgba(0,212,255,0.22);text-shadow:0 0 10px rgba(0,212,255,0.6)}
+
+/* MAIN */
+.main{padding:22px;max-width:1240px;margin:0 auto}
+.panel{display:none}.panel.active{display:block}
+
+/* GLASS */
+.glass{position:relative;background:linear-gradient(160deg,rgba(255,255,255,0.075),rgba(255,255,255,0.025));border:1px solid var(--border-b);border-radius:22px;padding:20px;backdrop-filter:blur(40px) saturate(150%);-webkit-backdrop-filter:blur(40px) saturate(150%);box-shadow:0 8px 32px rgba(0,0,0,0.35),inset 0 1px 0 rgba(255,255,255,0.09);transition:border-color .25s,box-shadow .25s}
+.glass:hover{border-color:rgba(0,212,255,0.28);box-shadow:0 8px 32px rgba(0,0,0,0.35),inset 0 1px 0 rgba(255,255,255,0.1),0 0 26px rgba(0,212,255,0.08)}
+.glass+.glass{margin-top:14px}
+.g-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.g-ttl{font-size:11px;font-weight:700;color:var(--text-m);text-transform:uppercase;letter-spacing:.09em}
+
+/* INPUTS */
+textarea,input[type=text],select{width:100%;background:rgba(0,0,0,0.32);border:1px solid rgba(255,255,255,0.12);border-radius:10px;color:var(--text);font-family:var(--mono);font-size:13px;padding:11px 13px;resize:vertical;outline:none;transition:border-color .18s,box-shadow .18s}
+textarea:focus,input[type=text]:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,212,255,0.12),0 0 18px rgba(0,212,255,0.15)}
+select{cursor:pointer;font-family:inherit;resize:none}
+
+/* BUTTONS */
+.btn{padding:7px 15px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid;transition:all .18s;display:inline-flex;align-items:center;gap:5px;font-family:inherit}
+.btn:active{transform:scale(0.97)}
+.btn-c{background:rgba(0,212,255,0.12);border-color:rgba(0,212,255,0.45);color:var(--cyan)}
+.btn-c:hover{background:rgba(0,212,255,0.22);box-shadow:0 0 16px rgba(0,212,255,0.3);border-color:var(--cyan)}
+.btn-g{background:rgba(255,255,255,0.03);border-color:rgba(255,255,255,0.12);color:var(--text-d)}
+.btn-g:hover{background:var(--panel-h);color:var(--text);border-color:rgba(255,255,255,0.22);box-shadow:0 0 12px rgba(255,255,255,0.06)}
+.btn-r{background:rgba(239,68,68,0.1);border-color:rgba(239,68,68,0.35);color:var(--red)}
+.btn-r:hover{background:rgba(239,68,68,0.2);box-shadow:0 0 16px rgba(239,68,68,0.3)}
+
+/* LAYOUT */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.lbl{font-size:11px;font-weight:700;color:var(--text-m);letter-spacing:.06em;text-transform:uppercase;margin-bottom:5px}
+hr.div{border:none;height:1px;background:linear-gradient(90deg,transparent,rgba(0,212,255,0.3),transparent);margin:14px 0}
+
+/* OUTPUT */
+.out{background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:12px;font-family:var(--mono);font-size:12px;color:var(--text);white-space:pre-wrap;word-break:break-all;min-height:70px;max-height:320px;overflow-y:auto;line-height:1.75}
+
+/* TOAST */
+#toast{position:fixed;bottom:24px;right:24px;background:rgba(16,185,129,0.16);backdrop-filter:blur(20px);border:1px solid rgba(16,185,129,0.45);color:#6ee7b7;padding:10px 18px;border-radius:12px;font-size:13px;font-weight:700;opacity:0;transform:translateY(8px);transition:all .25s;pointer-events:none;z-index:999;box-shadow:0 0 24px rgba(16,185,129,0.25)}
+#toast.show{opacity:1;transform:translateY(0)}
+
+/* REGEX */
+.rhl{background:rgba(0,212,255,0.28);border-radius:3px}
+.rmatch{background:rgba(0,0,0,0.25);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:8px 12px;font-family:var(--mono);font-size:12px;margin-bottom:6px}
+#rdisplay{min-height:110px;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:12px;font-family:var(--mono);font-size:13px;white-space:pre-wrap;word-break:break-all;line-height:1.65}
+.flag-row{display:flex;gap:10px;flex-wrap:wrap}
+.flag{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--text-d);cursor:pointer}
+.flag input{accent-color:var(--cyan);width:14px;height:14px}
+
+/* ALPINE */
+#al-iframe{width:100%;height:310px;border:1px solid rgba(255,255,255,0.1);border-radius:10px;background:#0a0c14}
+
+/* LS */
+.lst{width:100%;border-collapse:collapse;font-size:13px}
+.lst th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-m);font-weight:700;padding:8px 12px;text-align:left;border-bottom:1px solid rgba(255,255,255,0.1)}
+.lst td{padding:8px 12px;border-bottom:1px solid rgba(255,255,255,0.05);vertical-align:top}
+.lst tr:hover td{background:rgba(0,212,255,0.04)}
+.lskey{color:var(--cyan);font-family:var(--mono)}
+.lsval{color:var(--text-d);font-family:var(--mono);max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* PWA */
+.pcol{display:flex;align-items:center;gap:8px}
+.pcol input[type=color]{width:40px;height:34px;border:1px solid rgba(255,255,255,0.12);border-radius:8px;background:transparent;cursor:pointer;padding:2px}
+.pcol input[type=text]{flex:1}
+
+/* HASH */
+.hrow{display:flex;align-items:center;gap:10px;padding:10px 12px;background:rgba(0,0,0,0.32);border:1px solid rgba(255,255,255,0.1);border-radius:10px;margin-bottom:8px;font-family:var(--mono);font-size:12px;transition:border-color .18s}
+.hrow:hover{border-color:rgba(0,212,255,0.25)}
+.hrow .halg{color:var(--cyan);font-weight:700;min-width:62px;flex-shrink:0;text-shadow:0 0 8px rgba(0,212,255,0.4)}
+.hrow .hval{flex:1;color:var(--text);word-break:break-all;overflow-wrap:anywhere;line-height:1.5}
+.hrow button{flex-shrink:0}
+
+/* JWT */
+.jwt-bar{display:flex;font-family:var(--mono);font-size:12px;word-break:break-all;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,0.1)}
+.jwt-bar span{padding:10px 4px;text-align:center}
+.jseg-h{background:rgba(124,58,237,0.18);color:#c4b5fd}
+.jseg-p{background:rgba(0,212,255,0.15);color:var(--cyan)}
+.jseg-s{background:rgba(16,185,129,0.15);color:#6ee7b7}
+.jdot{color:var(--text-m);padding:10px 2px!important;flex:0!important}
+
+/* UUID / TIME */
+.uuid-row{font-family:var(--mono);font-size:13px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.06);color:var(--text);display:flex;justify-content:space-between;align-items:center}
+.uuid-row:last-child{border-bottom:none}
+.uuid-row .uv{color:var(--cyan);font-size:10px;font-weight:700;flex-shrink:0;margin-left:10px;text-shadow:0 0 6px rgba(0,212,255,0.5)}
+.ts-row{display:flex;justify-content:space-between;padding:4px 0;font-family:var(--mono)}
+.ts-row .tlbl{color:var(--text-m);font-size:12px}
+.ts-row .tval{color:var(--text);font-size:13px}
+
+/* RESPONSIVE */
+@media (max-width:760px){
+  .hdr{flex-wrap:wrap;height:auto;min-height:58px;padding:12px 16px;gap:10px}
+  .hdr-brand{flex:1 1 auto}
+  .nav{width:100%;margin-left:0;order:3}
+  .badge{font-size:10px;padding:5px 10px}
+  .main{padding:14px}
+  .g2,.g3{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="hdr-brand">
+    <h1>Developer Utility Suite</h1>
+    <p>Self-contained, offline-first browser toolkit</p>
+  </div>
+  <div class="badge">
+    <svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+    Zero-Build Deployment
+  </div>
+  <nav class="nav">
+    <button class="ntab active" onclick="switchTab('alpine',this)">Alpine.js</button>
+    <button class="ntab" onclick="switchTab('base64',this)">Base64</button>
+    <button class="ntab" onclick="switchTab('regex',this)">RegEx</button>
+    <button class="ntab" onclick="switchTab('ls',this)">LocalStorage</button>
+    <button class="ntab" onclick="switchTab('pwa',this)">PWA</button>
+    <button class="ntab" onclick="switchTab('hash',this)">Hash</button>
+    <button class="ntab" onclick="switchTab('jwt',this)">JWT</button>
+    <button class="ntab" onclick="switchTab('uuid',this)">UUID/Time</button>
+  </nav>
+</header>
+
+<div id="toast">Copied!</div>
+
+<main class="main">
+
+<!-- ═══ ALPINE ═══════════════════════════════════════════════ -->
+<div id="tab-alpine" class="panel active">
+  <div class="g2">
+    <div>
+      <div class="glass">
+        <div class="g-hdr">
+          <span class="g-ttl">Component Code</span>
+          <div style="display:flex;gap:8px">
+            <select id="al-ex" onchange="loadEx()" style="width:auto;font-size:12px;padding:5px 10px;resize:none">
+              <option value="">— Examples —</option>
+              <option value="counter">Counter</option>
+              <option value="toggle">Toggle</option>
+              <option value="todo">Todo List</option>
+              <option value="form">Form Validation</option>
+              <option value="accordion">Accordion</option>
+            </select>
+            <button class="btn btn-c" onclick="runAlpine()">▶ Run</button>
+            <button class="btn btn-g" onclick="copyText(document.getElementById('al-code').value)">Copy</button>
+          </div>
+        </div>
+        <textarea id="al-code" rows="18" spellcheck="false" placeholder="Write Alpine.js HTML here..."></textarea>
+      </div>
+      <div class="glass">
+        <div class="g-ttl" style="margin-bottom:10px">Quick Reference</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px 16px;font-size:12px">
+          <code style="color:var(--cyan)">x-data</code><span style="color:var(--text-d)">Reactive state object</span>
+          <code style="color:var(--cyan)">x-model</code><span style="color:var(--text-d)">Two-way input bind</span>
+          <code style="color:var(--cyan)">x-bind / :attr</code><span style="color:var(--text-d)">Bind attribute</span>
+          <code style="color:var(--cyan)">x-on / @event</code><span style="color:var(--text-d)">Event listener</span>
+          <code style="color:var(--cyan)">x-text / x-html</code><span style="color:var(--text-d)">Set content</span>
+          <code style="color:var(--cyan)">x-show / x-if</code><span style="color:var(--text-d)">Conditional render</span>
+          <code style="color:var(--cyan)">x-for</code><span style="color:var(--text-d)">Loop over list</span>
+          <code style="color:var(--cyan)">x-transition</code><span style="color:var(--text-d)">Animate enter/leave</span>
+          <code style="color:var(--cyan)">x-init</code><span style="color:var(--text-d)">Run on init</span>
+          <code style="color:var(--cyan)">$store</code><span style="color:var(--text-d)">Global reactive store</span>
+          <code style="color:var(--cyan)">$el / $refs</code><span style="color:var(--text-d)">DOM element access</span>
+          <code style="color:var(--cyan)">$watch</code><span style="color:var(--text-d)">Watch property changes</span>
+        </div>
+      </div>
+    </div>
+    <div class="glass">
+      <div class="g-hdr">
+        <span class="g-ttl">Live Preview</span>
+        <span id="al-status" style="font-size:12px;color:var(--text-m)">Click ▶ Run</span>
+      </div>
+      <iframe id="al-iframe" sandbox="allow-scripts" title="Alpine Preview"></iframe>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ BASE64 ════════════════════════════════════════════════ -->
+<div id="tab-base64" class="panel">
+  <div class="g2">
+    <div>
+      <div class="glass">
+        <div class="g-ttl" style="margin-bottom:12px">Text → Base64</div>
+        <div class="lbl">Input</div>
+        <textarea id="b64-in" rows="6" placeholder="Paste text to encode..." oninput="encText()"></textarea>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn btn-c" onclick="encText()">Encode →</button>
+          <button class="btn btn-g" onclick="b64in.value='';b64out.textContent='—';updStats()">Clear</button>
+        </div>
+        <hr class="div">
+        <div class="lbl">Base64 Output</div>
+        <div class="out" id="b64-out">—</div>
+        <button class="btn btn-g" onclick="copyEl('b64-out')" style="margin-top:8px;font-size:12px">Copy</button>
+      </div>
+      <div class="glass">
+        <div class="g-ttl" style="margin-bottom:12px">Base64 → Text</div>
+        <div class="lbl">Base64 Input</div>
+        <textarea id="b64-dec-in" rows="5" placeholder="Paste Base64 to decode..." oninput="decText()"></textarea>
+        <hr class="div">
+        <div class="lbl">Decoded Output</div>
+        <div class="out" id="b64-dec-out">—</div>
+        <button class="btn btn-g" onclick="copyEl('b64-dec-out')" style="margin-top:8px;font-size:12px">Copy</button>
+      </div>
+    </div>
+    <div>
+      <div class="glass">
+        <div class="g-ttl" style="margin-bottom:12px">File → Base64 Data URI</div>
+        <div id="dropzone" style="border:1.5px dashed var(--border-b);border-radius:10px;padding:30px;text-align:center;cursor:pointer;transition:border-color .15s" onclick="document.getElementById('finput').click()">
+          <div style="font-size:32px;margin-bottom:8px">📂</div>
+          <div style="color:var(--text-d);font-size:13px">Click or drag &amp; drop any file</div>
+          <div style="color:var(--text-m);font-size:11px;margin-top:4px">Images, PDFs, binaries — any format</div>
+          <input type="file" id="finput" style="display:none" onchange="fileB64(event)">
+        </div>
+        <div id="finfo" style="margin-top:8px;font-size:12px;color:var(--text-d)"></div>
+        <hr class="div">
+        <div class="lbl">Data URI Output</div>
+        <div class="out" id="b64-file-out">—</div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn btn-g" onclick="copyEl('b64-file-out')" style="font-size:12px">Copy</button>
+          <button class="btn btn-g" id="dlbtn" onclick="dlFile()" style="font-size:12px" disabled>↓ Download</button>
+        </div>
+      </div>
+      <div class="glass">
+        <div class="g-ttl" style="margin-bottom:10px">Encoding Stats</div>
+        <div class="g3">
+          <div style="background:rgba(0,0,0,0.3);border-radius:8px;padding:12px;text-align:center">
+            <div style="font-size:10px;color:var(--text-m);margin-bottom:3px">INPUT</div>
+            <div style="font-size:18px;font-weight:800;color:var(--cyan)" id="s-in">0 B</div>
+          </div>
+          <div style="background:rgba(0,0,0,0.3);border-radius:8px;padding:12px;text-align:center">
+            <div style="font-size:10px;color:var(--text-m);margin-bottom:3px">OUTPUT</div>
+            <div style="font-size:18px;font-weight:800;color:var(--orange)" id="s-out">0 B</div>
+          </div>
+          <div style="background:rgba(0,0,0,0.3);border-radius:8px;padding:12px;text-align:center">
+            <div style="font-size:10px;color:var(--text-m);margin-bottom:3px">OVERHEAD</div>
+            <div style="font-size:18px;font-weight:800;color:var(--text-d)" id="s-ov">—</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ REGEX ═════════════════════════════════════════════════ -->
+<div id="tab-regex" class="panel">
+  <div class="g2">
+    <div>
+      <div class="glass">
+        <div class="g-ttl" style="margin-bottom:10px">Pattern</div>
+        <input type="text" id="rx-pat" placeholder="e.g. \b[A-Z]\w+\b" oninput="runRx()" style="font-size:15px;letter-spacing:.01em">
+        <div style="margin-top:10px">
+          <div class="lbl">Flags</div>
+          <div class="flag-row" style="margin-top:6px">
+            <label class="flag"><input type="checkbox" id="fg" checked onchange="runRx()"> g global</label>
+            <label class="flag"><input type="checkbox" id="fi" onchange="runRx()"> i insensitive</label>
+            <label class="flag"><input type="checkbox" id="fm" onchange="runRx()"> m multiline</label>
+            <label class="flag"><input type="checkbox" id="fs" onchange="runRx()"> s dot-all</label>
+            <label class="flag"><input type="checkbox" id="fu" onchange="runRx()"> u unicode</label>
+          </div>
+        </div>
+        <div id="rx-err" style="margin-top:8px;font-size:12px;color:var(--red);display:none"></div>
+        <hr class="div">
+        <div class="lbl">Quick Patterns</div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px">
+          <button class="btn btn-g" style="font-size:11px;padding:3px 10px" onclick="sp('[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}')">Email</button>
+          <button class="btn btn-g" style="font-size:11px;padding:3px 10px" onclick="sp('https?:\\/\\/(www\\.)?[-a-zA-Z0-9@:%._+~#=]{1,256}\\.[a-zA-Z]{2,6}\\b([-a-zA-Z0-9@:%_+.~#?&/=]*)')">URL</button>
+          <button class="btn btn-g" style="font-size:11px;padding:3px 10px" onclick="sp('^\\+?[1-9]\\d{1,14}$')">Phone E.164</button>
+          <button class="btn btn-g" style="font-size:11px;padding:3px 10px" onclick="sp('^\\d{4}-\\d{2}-\\d{2}$')">ISO Date</button>
+          <button class="btn btn-g" style="font-size:11px;padding:3px 10px" onclick="sp('#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})\\b')">Hex Color</button>
+          <button class="btn btn-g" style="font-size:11px;padding:3px 10px" onclick="sp('(?=.*[A-Z])(?=.*\\d)(?=.*[!@#$%]).{8,}')">Strong Pass</button>
+          <button class="btn btn-g" style="font-size:11px;padding:3px 10px" onclick="sp('\\b(?:(?:25[0-5]|2[0-4]\\d|[01]?\\d\\d?)\\.){3}(?:25[0-5]|2[0-4]\\d|[01]?\\d\\d?)\\b')">IPv4</button>
+          <button class="btn btn-g" style="font-size:11px;padding:3px 10px" onclick="sp('[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}')">UUID v4</button>
+          <button class="btn btn-g" style="font-size:11px;padding:3px 10px" onclick="sp('^\\s*$')">Blank Line</button>
+          <button class="btn btn-g" style="font-size:11px;padding:3px 10px" onclick="sp('\\$\\{([^}]+)\\}')">Template Lit.</button>
+        </div>
+      </div>
+      <div class="glass">
+        <div class="g-ttl" style="margin-bottom:10px">Match Results</div>
+        <div id="rx-stats" style="font-size:12px;color:var(--text-m);margin-bottom:8px">Enter a pattern and test string above</div>
+        <div id="rx-list" style="max-height:230px;overflow-y:auto"></div>
+      </div>
+    </div>
+    <div class="glass">
+      <div class="g-hdr">
+        <span class="g-ttl">Test String</span>
+        <button class="btn btn-g" onclick="document.getElementById('rx-in').value='';runRx()" style="font-size:12px">Clear</button>
+      </div>
+      <textarea id="rx-in" rows="9" placeholder="Paste or type text to test..." oninput="runRx()"></textarea>
+      <hr class="div">
+      <div class="g-ttl" style="margin-bottom:8px">Highlighted Matches</div>
+      <div id="rdisplay" style="min-height:110px;background:rgba(0,0,0,0.32);border:1px solid var(--border);border-radius:8px;padding:12px;font-family:var(--mono);font-size:13px;white-space:pre-wrap;word-break:break-all;line-height:1.65;max-height:260px;overflow-y:auto">Matches will appear here</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ LOCALSTORAGE ══════════════════════════════════════════ -->
+<div id="tab-ls" class="panel">
+  <div style="display:flex;gap:16px;align-items:start">
+    <div style="flex:1">
+      <div class="glass">
+        <div class="g-hdr">
+          <span class="g-ttl">Storage Inspector</span>
+          <div style="display:flex;gap:7px">
+            <button class="btn btn-g" onclick="refreshLS()" style="font-size:12px">↻ Refresh</button>
+            <button class="btn btn-g" onclick="exportLS()" style="font-size:12px">Export JSON</button>
+            <button class="btn btn-r" onclick="clearAllLS()" style="font-size:12px">Clear All</button>
+          </div>
+        </div>
+        <div id="ls-cnt" style="font-size:12px;color:var(--text-m);margin-bottom:10px"></div>
+        <div style="overflow-x:auto">
+          <table class="lst">
+            <thead><tr><th>Key</th><th>Value</th><th>Size</th><th>Actions</th></tr></thead>
+            <tbody id="ls-body"></tbody>
+          </table>
+        </div>
+        <div id="ls-empty" style="text-align:center;padding:30px;color:var(--text-m);font-size:13px;display:none">No items in localStorage</div>
+      </div>
+    </div>
+    <div style="width:310px;flex-shrink:0">
+      <div class="glass">
+        <div class="g-ttl" style="margin-bottom:12px">Add / Update Entry</div>
+        <div class="lbl">Key</div>
+        <input type="text" id="ls-nk" placeholder="myKey" style="margin-bottom:8px">
+        <div class="lbl">Value</div>
+        <textarea id="ls-nv" rows="4" placeholder='{"hello":"world"}'></textarea>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn btn-c" onclick="addLS()">Save</button>
+          <button class="btn btn-g" onclick="fmtLS()">Format JSON</button>
+        </div>
+      </div>
+      <div class="glass">
+        <div class="g-ttl" style="margin-bottom:10px">Import JSON</div>
+        <textarea id="ls-imp" rows="4" placeholder='{"key":"value"}'></textarea>
+        <button class="btn btn-c" onclick="importLS()" style="margin-top:10px">Import</button>
+      </div>
+      <div class="glass">
+        <div class="g-ttl" style="margin-bottom:10px">Usage</div>
+        <div style="height:5px;border-radius:3px;background:rgba(255,255,255,0.08);overflow:hidden;margin-bottom:8px">
+          <div id="ls-bar" style="height:100%;background:var(--cyan);width:0%;transition:width .3s"></div>
+        </div>
+        <div id="ls-usage" style="font-size:12px;color:var(--text-m)">—</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PWA ═══════════════════════════════════════════════════ -->
+<div id="tab-pwa" class="panel">
+  <div class="g2">
+    <div>
+      <div class="glass">
+        <div class="g-ttl" style="margin-bottom:14px">Manifest Generator</div>
+        <div class="g2" style="gap:10px;margin-bottom:10px">
+          <div><div class="lbl">App Name</div><input type="text" id="pn" value="My PWA App" oninput="updM()"></div>
+          <div><div class="lbl">Short Name (≤12)</div><input type="text" id="ps" value="MyApp" oninput="updM()"></div>
+        </div>
+        <div style="margin-bottom:10px"><div class="lbl">Description</div><input type="text" id="pd" value="An awesome progressive web app" oninput="updM()"></div>
+        <div class="g2" style="gap:10px;margin-bottom:10px">
+          <div>
+            <div class="lbl">Theme Color</div>
+            <div class="pcol"><input type="color" id="ptc-p" value="#00d4ff" oninput="document.getElementById('ptc').value=this.value;updM()"><input type="text" id="ptc" value="#00d4ff" oninput="document.getElementById('ptc-p').value=this.value;updM()"></div>
+          </div>
+          <div>
+            <div class="lbl">Background Color</div>
+            <div class="pcol"><input type="color" id="pbc-p" value="#0a0c14" oninput="document.getElementById('pbc').value=this.value;updM()"><input type="text" id="pbc" value="#0a0c14" oninput="document.getElementById('pbc-p').value=this.value;updM()"></div>
+          </div>
+        </div>
+        <div class="g2" style="gap:10px;margin-bottom:10px">
+          <div><div class="lbl">Display Mode</div>
+            <select id="pdisp" onchange="updM()"><option value="standalone">standalone</option><option value="fullscreen">fullscreen</option><option value="minimal-ui">minimal-ui</option><option value="browser">browser</option></select>
+          </div>
+          <div><div class="lbl">Orientation</div>
+            <select id="pori" onchange="updM()"><option value="any">any</option><option value="portrait">portrait</option><option value="landscape">landscape</option></select>
+          </div>
+        </div>
+        <div class="g2" style="gap:10px">
+          <div><div class="lbl">Start URL</div><input type="text" id="psu" value="/" oninput="updM()"></div>
+          <div><div class="lbl">Scope</div><input type="text" id="psc" value="/" oninput="updM()"></div>
+        </div>
+      </div>
+      <div class="glass">
+        <div class="g-ttl" style="margin-bottom:10px">PWA Checklist</div>
+        <div id="pcl" style="font-size:13px"></div>
+      </div>
+    </div>
+    <div>
+      <div class="glass">
+        <div class="g-hdr">
+          <span class="g-ttl">manifest.json</span>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-g" onclick="copyEl('mout')" style="font-size:12px">Copy</button>
+            <button class="btn btn-c" onclick="dlManifest()" style="font-size:12px">↓ Download</button>
+          </div>
+        </div>
+        <div class="out" id="mout" style="max-height:260px"></div>
+      </div>
+      <div class="glass">
+        <div class="g-hdr">
+          <span class="g-ttl">sw.js — Cache-First Service Worker</span>
+          <button class="btn btn-c" onclick="dlSW()" style="font-size:12px">↓ Download</button>
+        </div>
+        <div class="out" id="swout" style="max-height:310px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ HASH & CRYPTO ═════════════════════════════════════════ -->
+<div id="tab-hash" class="panel">
+  <div class="g2">
+    <div>
+      <div class="glass">
+        <div class="g-ttl" style="margin-bottom:12px">Text Input</div>
+        <textarea id="hx-in" rows="6" placeholder="Type or paste text to hash..." oninput="runHash()"></textarea>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn btn-g" onclick="document.getElementById('hx-in').value='';runHash()">Clear</button>
+        </div>
+      </div>
+      <div class="glass">
+        <div class="g-ttl" style="margin-bottom:12px">File Hash</div>
+        <div id="hdropzone" style="border:1.5px dashed var(--border-b);border-radius:10px;padding:24px;text-align:center;cursor:pointer" onclick="document.getElementById('hfinput').click()">
+          <div style="font-size:28px;margin-bottom:6px">🔒</div>
+          <div style="color:var(--text-d);font-size:13px">Click or drag a file to hash</div>
+          <div style="color:var(--text-m);font-size:11px;margin-top:4px">Hashed locally — never leaves the browser</div>
+          <input type="file" id="hfinput" style="display:none" onchange="hashFile(event)">
+        </div>
+        <div id="hfinfo" style="margin-top:8px;font-size:12px;color:var(--text-d)"></div>
+        <div id="hf-out" style="margin-top:10px"></div>
+      </div>
+    </div>
+    <div class="glass">
+      <div class="g-ttl" style="margin-bottom:12px">Digests</div>
+      <div id="hx-out">
+        <div class="hrow"><span class="halg">SHA-1</span><span class="hval" data-h>—</span></div>
+        <div class="hrow"><span class="halg">SHA-256</span><span class="hval" data-h>—</span></div>
+        <div class="hrow"><span class="halg">SHA-384</span><span class="hval" data-h>—</span></div>
+        <div class="hrow"><span class="halg">SHA-512</span><span class="hval" data-h>—</span></div>
+      </div>
+      <hr class="div">
+      <div class="g-ttl" style="margin-bottom:10px">HMAC-SHA256</div>
+      <div class="lbl">Secret key</div>
+      <input type="text" id="hmac-key" placeholder="secret key" oninput="runHash()" style="margin-bottom:10px">
+      <div class="out" id="hmac-out" style="min-height:40px;font-size:12px">Enter a secret to compute HMAC</div>
+      <button class="btn btn-g" onclick="copyEl('hmac-out')" style="margin-top:8px;font-size:12px">Copy</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ JWT DECODER ═══════════════════════════════════════════ -->
+<div id="tab-jwt" class="panel">
+  <div class="g2">
+    <div>
+      <div class="glass">
+        <div class="g-ttl" style="margin-bottom:12px">Encoded Token</div>
+        <textarea id="jwt-in" rows="7" placeholder="Paste a JWT — header.payload.signature" oninput="runJWT()"></textarea>
+        <div id="jwt-status" style="margin-top:10px;font-size:12px;color:var(--text-m)">Paste a token to decode it</div>
+      </div>
+      <div class="glass">
+        <div class="g-ttl" style="margin-bottom:10px">Verify signature (HS256)</div>
+        <div class="lbl">Secret</div>
+        <input type="text" id="jwt-secret" placeholder="your-256-bit-secret" oninput="runJWT()">
+        <div id="jwt-verify" style="margin-top:10px;font-size:13px;font-weight:600;color:var(--text-m)">Enter a secret to verify</div>
+      </div>
+    </div>
+    <div>
+      <div class="glass">
+        <div class="g-ttl" style="margin-bottom:10px">Header</div>
+        <div class="out" id="jwt-header" style="max-height:130px">—</div>
+      </div>
+      <div class="glass">
+        <div class="g-hdr"><span class="g-ttl">Payload</span><span id="jwt-exp" style="font-size:11px;font-weight:700"></span></div>
+        <div class="out" id="jwt-payload" style="max-height:240px">—</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ UUID / TIMESTAMP ══════════════════════════════════════ -->
+<div id="tab-uuid" class="panel">
+  <div class="g2">
+    <div class="glass">
+      <div class="g-hdr">
+        <span class="g-ttl">UUID Generator</span>
+        <div style="display:flex;gap:6px;align-items:center">
+          <select id="uuid-ver" style="width:auto;font-size:12px;padding:5px 10px;resize:none" onchange="genUUID()">
+            <option value="4">v4 random</option>
+            <option value="7">v7 time-ordered</option>
+          </select>
+          <input type="text" id="uuid-qty" value="1" style="width:50px;font-size:12px;padding:5px 8px" oninput="genUUID()">
+        </div>
+      </div>
+      <div class="out" id="uuid-out" style="max-height:280px"></div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="btn btn-c" onclick="genUUID()">↻ Regenerate</button>
+        <button class="btn btn-g" onclick="copyUUIDs()">Copy All</button>
+      </div>
+    </div>
+    <div>
+      <div class="glass">
+        <div class="g-ttl" style="margin-bottom:10px">Timestamp converter</div>
+        <div class="lbl">Epoch (s/ms) or ISO 8601</div>
+        <input type="text" id="ts-in" placeholder="1750420800 or 2026-06-20T12:00:00Z" oninput="runTS()">
+        <div style="margin-top:12px" id="ts-out"></div>
+        <button class="btn btn-g" onclick="document.getElementById('ts-in').value=Date.now();runTS()" style="margin-top:10px;font-size:12px">Use current time</button>
+      </div>
+      <div class="glass">
+        <div class="g-ttl" style="margin-bottom:10px">Live clock</div>
+        <div id="liveclock"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<script>
+// ─── UTILS ─────────────────────────────────────────────────
+function $(id){return document.getElementById(id)}
+function showToast(m){const t=$('toast');t.textContent=m||'Copied!';t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2000)}
+function copyText(t){navigator.clipboard.writeText(t).then(()=>showToast('Copied!'))}
+function copyEl(id){copyText($(id).textContent)}
+function fmtBytes(n){if(n<1024)return n+'B';if(n<1048576)return(n/1024).toFixed(1)+'KB';return(n/1048576).toFixed(2)+'MB'}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function buf2hex(buf){return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('')}
+function saveState(k,v){try{localStorage.setItem('devsuite:'+k,v)}catch(e){}}
+function loadState(k){try{return localStorage.getItem('devsuite:'+k)}catch(e){return null}}
+
+// ─── TABS ──────────────────────────────────────────────────
+function switchTab(name,btn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.ntab').forEach(t=>t.classList.remove('active'));
+  $('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+  if(name==='ls')refreshLS();
+  if(name==='pwa'){updM();updSW();updCL()}
+  if(name==='jwt')runJWT();
+}
+
+// ─── ALPINE ────────────────────────────────────────────────
+const AEX={
+counter:`<div x-data="{n:0}" style="text-align:center;padding:48px;font-family:sans-serif">
+  <div x-text="n" style="font-size:80px;font-weight:800;color:#00d4ff;line-height:1"></div>
+  <p style="color:#64748b;margin:8px 0 28px;font-size:14px">Alpine reactive counter</p>
+  <button @click="n--" style="padding:12px 24px;margin:0 6px;border-radius:8px;border:1px solid #334;background:#0d1020;color:#e2e8f0;cursor:pointer;font-size:20px">−</button>
+  <button @click="n=0" style="padding:12px 18px;margin:0 6px;border-radius:8px;border:1px solid #334;background:#0d1020;color:#64748b;cursor:pointer;font-size:13px;font-weight:600">RESET</button>
+  <button @click="n++" style="padding:12px 24px;margin:0 6px;border-radius:8px;border:1px solid #334;background:#0d1020;color:#e2e8f0;cursor:pointer;font-size:20px">+</button>
+</div>`,
+toggle:`<div x-data="{open:false}" style="padding:32px;font-family:sans-serif;max-width:420px;margin:auto">
+  <button @click="open=!open" :style="open?'border-color:#00d4ff;background:rgba(0,212,255,0.1);color:#00d4ff':''" style="padding:10px 22px;border-radius:8px;border:1px solid #334;background:#0d1020;color:#e2e8f0;cursor:pointer;font-size:14px;font-weight:600;transition:all .2s">
+    <span x-text="open?'Hide Panel':'Show Panel'"></span>
+  </button>
+  <div x-show="open" x-transition style="margin-top:18px;padding:22px;border-radius:12px;background:rgba(0,212,255,0.05);border:1px solid rgba(0,212,255,0.2);color:#e2e8f0">
+    <h3 style="color:#00d4ff;margin:0 0 8px;font-size:16px">Hello from Alpine!</h3>
+    <p style="color:#94a3b8;font-size:14px;line-height:1.6;margin:0">Toggled with x-show + x-transition. No JS DOM manipulation needed.</p>
+  </div>
+</div>`,
+todo:`<div x-data="{items:[],t:''}" style="padding:28px;font-family:sans-serif;max-width:400px;margin:auto">
+  <h3 style="color:#00d4ff;margin:0 0 16px;font-size:16px;font-weight:700">Todo List</h3>
+  <div style="display:flex;gap:8px;margin-bottom:18px">
+    <input x-model="t" @keydown.enter="t.trim()&&(items.push({v:t,d:false}),t='')" placeholder="Add task…" style="flex:1;padding:9px 12px;border-radius:7px;border:1px solid #334;background:#0d1020;color:#fff;outline:none;font-size:14px">
+    <button @click="t.trim()&&(items.push({v:t,d:false}),t='')" style="padding:9px 16px;border-radius:7px;border:1px solid rgba(0,212,255,0.4);background:rgba(0,212,255,0.1);color:#00d4ff;cursor:pointer;font-weight:700">Add</button>
+  </div>
+  <template x-for="(item,i) in items" :key="i">
+    <div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,0.06)">
+      <input type="checkbox" x-model="item.d" style="accent-color:#00d4ff;width:15px;height:15px;cursor:pointer">
+      <span :style="item.d?'text-decoration:line-through;color:#475569':'color:#e2e8f0'" x-text="item.v" style="flex:1;font-size:14px"></span>
+      <button @click="items.splice(i,1)" style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:18px;padding:0 4px;line-height:1">×</button>
+    </div>
+  </template>
+  <p x-show="!items.length" style="color:#475569;text-align:center;margin-top:24px;font-size:13px">No tasks yet — add one above</p>
+  <p x-show="items.length" x-text="items.filter(i=>i.d).length+' / '+items.length+' done'" style="color:#64748b;font-size:12px;margin-top:12px"></p>
+</div>`,
+form:`<div x-data="{n:'',e:'',m:'',ok:false,err:{}}" style="padding:26px;font-family:sans-serif;max-width:380px;margin:auto">
+  <h3 style="color:#00d4ff;margin:0 0 18px;font-size:16px">Contact Form</h3>
+  <template x-if="!ok">
+    <div>
+      <div style="margin-bottom:12px">
+        <div style="font-size:11px;font-weight:700;color:#64748b;margin-bottom:4px;letter-spacing:.06em">NAME</div>
+        <input x-model="n" :style="err.n?'border-color:#ef4444':''" style="width:100%;padding:9px 12px;border-radius:7px;border:1px solid #334;background:#0d1020;color:#fff;outline:none;font-size:14px;box-sizing:border-box">
+        <div x-show="err.n" x-text="err.n" style="color:#ef4444;font-size:11px;margin-top:3px"></div>
+      </div>
+      <div style="margin-bottom:12px">
+        <div style="font-size:11px;font-weight:700;color:#64748b;margin-bottom:4px;letter-spacing:.06em">EMAIL</div>
+        <input x-model="e" type="email" :style="err.e?'border-color:#ef4444':''" style="width:100%;padding:9px 12px;border-radius:7px;border:1px solid #334;background:#0d1020;color:#fff;outline:none;font-size:14px;box-sizing:border-box">
+        <div x-show="err.e" x-text="err.e" style="color:#ef4444;font-size:11px;margin-top:3px"></div>
+      </div>
+      <div style="margin-bottom:16px">
+        <div style="font-size:11px;font-weight:700;color:#64748b;margin-bottom:4px;letter-spacing:.06em">MESSAGE</div>
+        <textarea x-model="m" rows="3" :style="err.m?'border-color:#ef4444':''" style="width:100%;padding:9px 12px;border-radius:7px;border:1px solid #334;background:#0d1020;color:#fff;outline:none;font-size:14px;resize:vertical;box-sizing:border-box"></textarea>
+      </div>
+      <button @click="err={};if(!n)err.n='Required';if(!e||!e.includes('@'))err.e='Valid email required';if(!m)err.m='Required';if(!Object.keys(err).length)ok=true" style="width:100%;padding:11px;border-radius:8px;border:1px solid rgba(0,212,255,0.4);background:rgba(0,212,255,0.1);color:#00d4ff;cursor:pointer;font-weight:700;font-size:14px">Submit →</button>
+    </div>
+  </template>
+  <template x-if="ok">
+    <div x-transition style="text-align:center;padding:36px 20px">
+      <div style="font-size:44px">✅</div>
+      <h4 x-text="'Thanks, '+n+'!'" style="color:#10b981;margin:14px 0 6px;font-size:18px"></h4>
+      <p style="color:#64748b;font-size:13px;margin:0 0 18px">We'll get back to you shortly.</p>
+      <button @click="ok=false;n='';e='';m=''" style="padding:8px 18px;border-radius:7px;border:1px solid #334;background:none;color:#94a3b8;cursor:pointer;font-size:13px">Reset</button>
+    </div>
+  </template>
+</div>`,
+accordion:`<div x-data="{open:null}" style="padding:28px;font-family:sans-serif;max-width:420px;margin:auto">
+  <h3 style="color:#00d4ff;margin:0 0 16px;font-size:16px">FAQ Accordion</h3>
+  <template x-for="(item,i) in [{q:'What is Alpine.js?',a:'A rugged minimal JS framework for composing behavior directly in HTML markup.'},{q:'Is it production-ready?',a:'Yes! Alpine.js is battle-tested and used in many production sites including Basecamp and HEY.'},{q:'Does it replace Vue/React?',a:'No — it targets server-rendered HTML and is ideal for sprinkling interactivity without a build step.'}]" :key="i">
+    <div style="border:1px solid rgba(255,255,255,0.1);border-radius:8px;margin-bottom:8px;overflow:hidden">
+      <button @click="open===i?open=null:open=i" style="width:100%;padding:14px 16px;text-align:left;background:rgba(255,255,255,0.04);border:none;color:#e2e8f0;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600">
+        <span x-text="item.q"></span>
+        <span :style="open===i?'transform:rotate(180deg)':''" style="transition:transform .2s;font-size:12px;color:#00d4ff">▼</span>
+      </button>
+      <div x-show="open===i" x-transition style="padding:14px 16px;background:rgba(0,0,0,0.2);color:#94a3b8;font-size:13px;line-height:1.65" x-text="item.a"></div>
+    </div>
+  </template>
+</div>`
+};
+
+function loadEx(){const v=$('al-ex').value;if(v&&AEX[v]){$('al-code').value=AEX[v];saveState('alpine-code',AEX[v]);runAlpine()}}
+function runAlpine(){
+  const code=$('al-code').value;
+  saveState('alpine-code',code);
+  const iframe=$('al-iframe');
+  iframe.srcdoc=`<!DOCTYPE html><html><head><meta charset="UTF-8"><style>*{margin:0;padding:0;box-sizing:border-box}body{background:#0a0c14;color:#e2e8f0;min-height:100vh}</style><script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer><\/script></head><body>${code}</body></html>`;
+  const s=$('al-status');s.textContent='✓ Alpine.js v3 running';s.style.color='var(--green)';
+}
+
+window.addEventListener('DOMContentLoaded',()=>{
+  const saved=loadState('alpine-code');
+  $('al-code').value=saved||AEX.counter;
+  runAlpine();
+  const rxSaved=loadState('regex-state');
+  if(rxSaved){
+    try{
+      const s=JSON.parse(rxSaved);
+      $('rx-pat').value=s.pat||'';$('rx-in').value=s.str||'';
+      ['g','i','m','s','u'].forEach(f=>{$('f'+f).checked=(s.flags||'').includes(f)});
+      runRx();
+    }catch(e){}
+  }
+  const hxSaved=loadState('hash-input');if(hxSaved){$('hx-in').value=hxSaved;runHash()}
+  const jwtSaved=loadState('jwt-input');if(jwtSaved){$('jwt-in').value=jwtSaved;runJWT()}
+  genUUID();
+  startClock();
+});
+
+// ─── BASE64 ────────────────────────────────────────────────
+function updStats(inSz,outSz){
+  $('s-in').textContent=fmtBytes(inSz||0);
+  $('s-out').textContent=fmtBytes(outSz||0);
+  $('s-ov').textContent=(inSz&&outSz)?'+'+Math.round((outSz/inSz-1)*100)+'%':'—';
+}
+function encText(){
+  const v=$('b64-in').value;
+  if(!v)return;
+  try{
+    const enc=btoa(unescape(encodeURIComponent(v)));
+    $('b64-out').textContent=enc;
+    updStats(new Blob([v]).size,new Blob([enc]).size);
+  }catch(e){$('b64-out').textContent='Error: '+e.message}
+}
+function decText(){
+  const v=$('b64-dec-in').value.trim();
+  if(!v)return;
+  try{$('b64-dec-out').textContent=decodeURIComponent(escape(atob(v)))}
+  catch(e){$('b64-dec-out').textContent='Error: Invalid Base64'}
+}
+let _fDataURI=null;
+function fileB64(e){
+  const file=e.target.files[0];if(!file)return;
+  $('finfo').textContent=file.name+' ('+fmtBytes(file.size)+')';
+  const r=new FileReader();
+  r.onload=ev=>{
+    _fDataURI=ev.target.result;
+    const out=$('b64-file-out');
+    out.textContent=_fDataURI.slice(0,1200)+(_fDataURI.length>1200?'\n…[truncated for display]':'');
+    $('dlbtn').disabled=false;
+    updStats(file.size,_fDataURI.length);
+  };
+  r.readAsDataURL(file);
+}
+function dlFile(){
+  if(!_fDataURI)return;
+  const a=document.createElement('a');a.href=_fDataURI;
+  const f=$('finput').files[0];
+  a.download=(f?f.name:'file')+'.b64.txt';a.click();
+}
+const dz=$('dropzone');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.style.borderColor='var(--cyan)'});
+dz.addEventListener('dragleave',()=>{dz.style.borderColor='var(--border-b)'});
+dz.addEventListener('drop',e=>{
+  e.preventDefault();dz.style.borderColor='var(--border-b)';
+  const file=e.dataTransfer.files[0];
+  if(!file)return;
+  const dt=new DataTransfer();dt.items.add(file);$('finput').files=dt.files;
+  fileB64({target:{files:[file]}});
+});
+
+// ─── REGEX ─────────────────────────────────────────────────
+function sp(p){$('rx-pat').value=p;runRx()}
+function getFlags(){let f='';['g','i','m','s','u'].forEach(x=>{if($('f'+x).checked)f+=x});return f}
+function runRx(){
+  const pat=$('rx-pat').value,str=$('rx-in').value;
+  saveState('regex-state',JSON.stringify({pat,str,flags:getFlags()}));
+  const errEl=$('rx-err'),listEl=$('rx-list'),dispEl=$('rdisplay'),statEl=$('rx-stats');
+  errEl.style.display='none';
+  if(!pat){dispEl.textContent=str||'Matches will appear here';listEl.innerHTML='';statEl.textContent='Enter a pattern';return}
+  let rx;
+  try{rx=new RegExp(pat,getFlags())}catch(e){errEl.textContent='⚠ '+e.message;errEl.style.display='block';dispEl.textContent=str;listEl.innerHTML='';return}
+  if(!str){dispEl.textContent='Enter a test string above';statEl.textContent='Waiting for test string...';return}
+  const hasG=getFlags().includes('g');
+  let hl='',matches=[],m;
+  if(hasG){
+    let li=0;
+    while((m=rx.exec(str))!==null){
+      matches.push(m);hl+=esc(str.slice(li,m.index));
+      hl+=`<mark style="background:rgba(0,212,255,0.28);border-radius:2px">${esc(m[0])}</mark>`;
+      li=m.index+m[0].length;if(m[0].length===0)rx.lastIndex++;
+    }
+    hl+=esc(str.slice(matches.length?matches[matches.length-1].index+matches[matches.length-1][0].length:0));
+    if(!matches.length)hl=esc(str);
+  }else{
+    m=rx.exec(str);
+    if(m){matches.push(m);hl=esc(str.slice(0,m.index))+`<mark style="background:rgba(0,212,255,0.28);border-radius:2px">${esc(m[0])}</mark>`+esc(str.slice(m.index+m[0].length))}
+    else hl=esc(str);
+  }
+  dispEl.innerHTML=hl;
+  statEl.textContent=matches.length?'✓ '+matches.length+' match'+(matches.length>1?'es':''):'⚠ No matches';
+  statEl.style.color=matches.length?'var(--green)':'var(--orange)';
+  listEl.innerHTML=matches.slice(0,60).map((m,i)=>{
+    let grps='';
+    if(m.length>1)grps='<br>'+[...Array(m.length-1)].map((_,j)=>`<span style="color:var(--orange)">Group ${j+1}: ${m[j+1]!==undefined?esc(m[j+1]):'<i style="color:var(--text-m)">undef</i>'}</span>`).join('  ');
+    return`<div class="rmatch"><span style="color:var(--cyan);font-weight:700">[${i}]</span> <span>"${esc(m[0])}"</span> <span style="color:var(--text-m);font-size:11px">@ ${m.index}</span>${grps}</div>`;
+  }).join('')+(matches.length>60?`<div style="color:var(--text-m);font-size:12px;padding:8px">…and ${matches.length-60} more</div>`:'');
+}
+
+// ─── LOCALSTORAGE ──────────────────────────────────────────
+function refreshLS(){
+  const keys=Object.keys(localStorage);
+  $('ls-cnt').textContent=keys.length+' entr'+(keys.length===1?'y':'ies')+' stored';
+  const body=$('ls-body');
+  if(!keys.length){body.innerHTML='';$('ls-empty').style.display='block';return}
+  $('ls-empty').style.display='none';
+  body.innerHTML=keys.map(k=>{
+    const v=localStorage.getItem(k);const sz=new Blob([v]).size;
+    return`<tr><td><span class="lskey">${esc(k)}</span></td><td><span class="lsval" title="${esc(v)}">${esc(v)}</span></td><td style="color:var(--text-m);font-size:11px;white-space:nowrap">${fmtBytes(sz)}</td><td style="white-space:nowrap"><button onclick="editLS('${esc(k)}')" class="btn btn-g" style="font-size:11px;padding:3px 8px;margin-right:4px">Edit</button><button onclick="delLS('${esc(k)}')" class="btn btn-r" style="font-size:11px;padding:3px 8px">Del</button></td></tr>`;
+  }).join('');
+  let tot=0;keys.forEach(k=>tot+=new Blob([localStorage.getItem(k)]).size);
+  const pct=Math.min(100,(tot/5242880)*100);
+  $('ls-bar').style.width=pct.toFixed(1)+'%';
+  $('ls-usage').textContent=fmtBytes(tot)+' of ~5MB ('+pct.toFixed(1)+'%)';
+}
+function addLS(){const k=$('ls-nk').value.trim(),v=$('ls-nv').value;if(!k){showToast('Key required');return}localStorage.setItem(k,v);showToast('Saved!');refreshLS()}
+function editLS(k){$('ls-nk').value=k;$('ls-nv').value=localStorage.getItem(k)}
+function delLS(k){if(confirm('Delete "'+k+'"?')){localStorage.removeItem(k);refreshLS()}}
+function clearAllLS(){if(confirm('Clear ALL localStorage? Cannot be undone.')){localStorage.clear();refreshLS()}}
+function exportLS(){const o={};Object.keys(localStorage).forEach(k=>o[k]=localStorage.getItem(k));const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,2)],{type:'application/json'}));a.download='localstorage.json';a.click()}
+function importLS(){try{const j=JSON.parse($('ls-imp').value);Object.entries(j).forEach(([k,v])=>localStorage.setItem(k,v));showToast('Imported '+Object.keys(j).length+' entries');refreshLS()}catch(e){showToast('Invalid JSON')}}
+function fmtLS(){try{$('ls-nv').value=JSON.stringify(JSON.parse($('ls-nv').value),null,2)}catch(e){showToast('Not valid JSON')}}
+
+// ─── PWA ───────────────────────────────────────────────────
+function getM(){return{name:$('pn').value,short_name:$('ps').value,description:$('pd').value,start_url:$('psu').value,scope:$('psc').value,display:$('pdisp').value,orientation:$('pori').value,theme_color:$('ptc').value,background_color:$('pbc').value,icons:[{src:'/icons/icon-192.png',sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:'/icons/icon-512.png',sizes:'512x512',type:'image/png',purpose:'any maskable'}]}}
+function updM(){$('mout').textContent=JSON.stringify(getM(),null,2);updCL()}
+function updCL(){
+  const m=getM();
+  const checks=[
+    {l:'App name provided',ok:m.name.length>0},
+    {l:'Short name ≤12 chars',ok:m.short_name.length<=12},
+    {l:'Description provided',ok:m.description.length>0},
+    {l:'Theme color valid hex',ok:/^#[0-9a-f]{6}$/i.test(m.theme_color)},
+    {l:'Background color valid hex',ok:/^#[0-9a-f]{6}$/i.test(m.background_color)},
+    {l:'Standalone or fullscreen display',ok:['standalone','fullscreen'].includes(m.display)},
+    {l:'192px icon defined',ok:m.icons.some(i=>i.sizes==='192x192')},
+    {l:'512px icon defined',ok:m.icons.some(i=>i.sizes==='512x512')},
+    {l:'Maskable icon purpose set',ok:m.icons.some(i=>i.purpose&&i.purpose.includes('maskable'))},
+    {l:'Start URL configured',ok:m.start_url.length>0},
+    {l:'Scope defined',ok:m.scope.length>0},
+  ];
+  const pass=checks.filter(c=>c.ok).length;
+  $('pcl').innerHTML=`<div style="margin-bottom:10px;font-size:12px;color:${pass===checks.length?'var(--green)':'var(--orange)'}">● ${pass}/${checks.length} checks passed</div>`+
+  checks.map(c=>`<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04)"><span style="font-size:14px">${c.ok?'✅':'❌'}</span><span style="color:${c.ok?'var(--text)':'var(--text-m)'};font-size:13px">${c.l}</span></div>`).join('');
+}
+function updSW(){
+  $('swout').textContent=`// Service Worker — Cache-First with Network Fallback
+const CACHE = 'app-v1';
+const ASSETS = ['/', '/index.html', '/app.js', '/app.css',
+  '/icons/icon-192.png', '/icons/icon-512.png'];
+
+self.addEventListener('install', e =>
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()))
+);
+
+self.addEventListener('activate', e =>
+  e.waitUntil(caches.keys()
+    .then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim())
+  )
+);
+
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(
+    caches.match(e.request).then(cached => {
+      const network = fetch(e.request).then(res => {
+        caches.open(CACHE).then(c => c.put(e.request, res.clone()));
+        return res;
+      }).catch(() => caches.match('/index.html'));
+      return cached || network;
+    })
+  );
+});`;
+}
+function dlManifest(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('mout').textContent],{type:'application/json'}));a.download='manifest.json';a.click()}
+function dlSW(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('swout').textContent],{type:'text/javascript'}));a.download='sw.js';a.click()}
+
+// ─── HASH & CRYPTO ─────────────────────────────────────────
+async function digestHex(algo,data){const buf=await crypto.subtle.digest(algo,data);return buf2hex(buf)}
+async function hmacHex(keyStr,data){
+  if(!keyStr)return null;
+  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(keyStr),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const sig=await crypto.subtle.sign('HMAC',key,data);
+  return buf2hex(sig);
+}
+let _hashSeq=0;
+async function runHash(){
+  const text=$('hx-in').value;
+  saveState('hash-input',text);
+  const seq=++_hashSeq;
+  const rows=document.querySelectorAll('#hx-out .hrow [data-h]');
+  if(!text){rows.forEach(r=>r.textContent='—');$('hmac-out').textContent='Enter a secret to compute HMAC';return}
+  const data=new TextEncoder().encode(text);
+  const algos=[['SHA-1','sha1'],['SHA-256','sha256'],['SHA-384','sha384'],['SHA-512','sha512']];
+  const results=await Promise.all(algos.map(([a])=>digestHex(a,data)));
+  if(seq!==_hashSeq)return;
+  rows.forEach((r,i)=>r.textContent=results[i]);
+  const key=$('hmac-key').value;
+  if(key){
+    const h=await hmacHex(key,data);
+    if(seq===_hashSeq)$('hmac-out').textContent=h;
+  }else{
+    $('hmac-out').textContent='Enter a secret to compute HMAC';
+  }
+}
+function hashFile(e){
+  const file=e.target.files[0];if(!file)return;
+  $('hfinfo').textContent=file.name+' ('+fmtBytes(file.size)+')';
+  const r=new FileReader();
+  r.onload=async ev=>{
+    const buf=ev.target.result;
+    const sha256=await digestHex('SHA-256',buf);
+    const sha512=await digestHex('SHA-512',buf);
+    $('hf-out').innerHTML=`<div class="hrow"><span class="halg">SHA-256</span><span class="hval">${sha256}</span></div><div class="hrow"><span class="halg">SHA-512</span><span class="hval">${sha512}</span></div>`;
+  };
+  r.readAsArrayBuffer(file);
+}
+const hdz=$('hdropzone');
+hdz.addEventListener('dragover',e=>{e.preventDefault();hdz.style.borderColor='var(--cyan)'});
+hdz.addEventListener('dragleave',()=>{hdz.style.borderColor='var(--border-b)'});
+hdz.addEventListener('drop',e=>{
+  e.preventDefault();hdz.style.borderColor='var(--border-b)';
+  const file=e.dataTransfer.files[0];if(!file)return;
+  const dt=new DataTransfer();dt.items.add(file);$('hfinput').files=dt.files;
+  hashFile({target:{files:[file]}});
+});
+
+// ─── JWT DECODER ───────────────────────────────────────────
+function b64urlDecode(s){
+  s=s.replace(/-/g,'+').replace(/_/g,'/');
+  while(s.length%4)s+='=';
+  return decodeURIComponent(escape(atob(s)));
+}
+function b64urlEncodeBuf(buf){
+  let bin='';new Uint8Array(buf).forEach(b=>bin+=String.fromCharCode(b));
+  return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+async function runJWT(){
+  const tok=$('jwt-in').value.trim();
+  saveState('jwt-input',tok);
+  const statusEl=$('jwt-status'),hEl=$('jwt-header'),pEl=$('jwt-payload'),expEl=$('jwt-exp'),vEl=$('jwt-verify');
+  if(!tok){statusEl.textContent='Paste a token to decode it';statusEl.style.color='var(--text-m)';hEl.textContent='—';pEl.textContent='—';expEl.textContent='';vEl.textContent='Enter a secret to verify';vEl.style.color='var(--text-m)';return}
+  const parts=tok.split('.');
+  if(parts.length!==3){statusEl.textContent='⚠ Not a valid JWT — expected 3 dot-separated parts';statusEl.style.color='var(--red)';hEl.textContent='—';pEl.textContent='—';expEl.textContent='';return}
+  let header,payload;
+  try{header=JSON.parse(b64urlDecode(parts[0]))}catch(e){statusEl.textContent='⚠ Could not decode header';statusEl.style.color='var(--red)';return}
+  try{payload=JSON.parse(b64urlDecode(parts[1]))}catch(e){statusEl.textContent='⚠ Could not decode payload';statusEl.style.color='var(--red)';return}
+  statusEl.textContent='✓ Valid token structure';statusEl.style.color='var(--green)';
+  hEl.textContent=JSON.stringify(header,null,2);
+  pEl.textContent=JSON.stringify(payload,null,2);
+  if(payload.exp){
+    const expMs=payload.exp*1000,now=Date.now(),diff=expMs-now;
+    const expired=diff<0;
+    expEl.textContent=expired?'EXPIRED':'VALID';
+    expEl.style.color=expired?'var(--red)':'var(--green)';
+  }else{expEl.textContent='NO EXP';expEl.style.color='var(--text-m)'}
+  const secret=$('jwt-secret').value;
+  if(!secret){vEl.textContent='Enter a secret to verify';vEl.style.color='var(--text-m)';return}
+  if(header.alg!=='HS256'){vEl.textContent='⚠ Only HS256 verification supported (alg: '+header.alg+')';vEl.style.color='var(--orange)';return}
+  try{
+    const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+    const sig=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(parts[0]+'.'+parts[1]));
+    const computed=b64urlEncodeBuf(sig);
+    if(computed===parts[2]){vEl.textContent='✅ Signature verified';vEl.style.color='var(--green)'}
+    else{vEl.textContent='❌ Invalid signature';vEl.style.color='var(--red)'}
+  }catch(e){vEl.textContent='⚠ Verification error';vEl.style.color='var(--orange)'}
+}
+
+// ─── UUID / TIMESTAMP ──────────────────────────────────────
+function copyUUIDs(){copyText($('uuid-out').dataset.plain||'')}
+function uuidv7(){
+  const tsHex=Date.now().toString(16).padStart(12,'0');
+  const r=crypto.getRandomValues(new Uint8Array(10));
+  const b6=(0x70|(r[0]&0x0f)).toString(16).padStart(2,'0');
+  const b7=r[1].toString(16).padStart(2,'0');
+  const b8=(0x80|(r[2]&0x3f)).toString(16).padStart(2,'0');
+  const rest=Array.from(r.slice(3)).map(b=>b.toString(16).padStart(2,'0')).join('');
+  const hex=tsHex+b6+b7+b8+rest;
+  return`${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20,32)}`;
+}
+function genUUID(){
+  const ver=$('uuid-ver').value;
+  let qty=parseInt($('uuid-qty').value)||1;
+  qty=Math.max(1,Math.min(50,qty));
+  $('uuid-qty').value=qty;
+  const list=[];
+  for(let i=0;i<qty;i++)list.push(ver==='7'?uuidv7():crypto.randomUUID());
+  $('uuid-out').innerHTML=list.map(u=>`<div class="uuid-row"><span>${u}</span><span class="uv">v${ver}</span></div>`).join('');
+  $('uuid-out').dataset.plain=list.join('\n');
+}
+function fmtUTC(d){return d.toISOString()}
+function fmtLocal(d){return d.toLocaleString(undefined,{dateStyle:'medium',timeStyle:'medium'})}
+function relTime(ms){
+  const diff=ms-Date.now();const abs=Math.abs(diff);
+  const units=[['year',31536000000],['month',2628000000],['day',86400000],['hour',3600000],['minute',60000],['second',1000]];
+  for(const[name,size]of units){if(abs>=size){const v=Math.round(abs/size);return(diff<0?v+' '+name+(v!==1?'s':'')+' ago':'in '+v+' '+name+(v!==1?'s':''))}}
+  return'just now';
+}
+function runTS(){
+  const v=$('ts-in').value.trim();
+  const out=$('ts-out');
+  if(!v){out.innerHTML='';return}
+  let ms;
+  if(/^-?\d+$/.test(v)){const n=parseInt(v);ms=Math.abs(n)>9999999999?n:n*1000}
+  else{const p=Date.parse(v);ms=isNaN(p)?NaN:p}
+  if(isNaN(ms)){out.innerHTML='<div style="color:var(--red);font-size:13px">⚠ Could not parse as epoch or ISO 8601</div>';return}
+  const d=new Date(ms);
+  out.innerHTML=[
+    ['ISO 8601 (UTC)',fmtUTC(d)],
+    ['Local time',fmtLocal(d)],
+    ['Unix (seconds)',Math.floor(ms/1000)],
+    ['Unix (ms)',ms],
+    ['Relative',relTime(ms)],
+  ].map(([l,val])=>`<div class="ts-row"><span class="tlbl">${l}</span><span class="tval">${val}</span></div>`).join('');
+}
+let _clockTimer=null;
+function startClock(){
+  if(_clockTimer)return;
+  const tick=()=>{
+    const d=new Date();
+    $('liveclock').innerHTML=[
+      ['UTC',fmtUTC(d).replace('T',' ').replace('Z',' UTC')],
+      ['Local',fmtLocal(d)],
+      ['Unix',Math.floor(d.getTime()/1000)],
+    ].map(([l,val])=>`<div class="ts-row"><span class="tlbl">${l}</span><span class="tval">${val}</span></div>`).join('');
+  };
+  tick();_clockTimer=setInterval(tick,1000);
+}
+
+// ─── INIT ─────────────────────────────────────────────────
+updM();updSW();updCL();
+</script>
+</body>
+</html>
